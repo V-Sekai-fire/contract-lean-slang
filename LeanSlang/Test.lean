@@ -45,6 +45,34 @@ def writeOneShader : SlangShaderModule :=
         ]
     }] }
 
+/-- Fixture: a method call on a texture global (`tex.Load(...)`). -/
+def methodCallShader : SlangShaderModule :=
+  { globals :=
+      [⟨"tex", .named "Texture2D<float4>", Semantic.none, some 0, some 0, .qIn⟩
+      , ⟨"out", .rwBuf (.scalar .float), Semantic.none, some 1, some 0, .qIn⟩]
+  , functions := [ {
+      attrs  := [.shaderCompute, .numthreads 8 8 1]
+      name   := "main"
+      params := [⟨"tid", .vec .uint 3, .svDispatchThreadId, none, none, .qIn⟩]
+      body   :=
+        [ .declInit (.vec .float 4) "c"
+            (.method (.var "tex") "Load"
+              [ .call "int3" [ .member (.var "tid") "x", .member (.var "tid") "y", .litUint 0 ] ])
+        , .assign (.index (.var "out")
+              (.bin "+" (.bin "*" (.member (.var "tid") "y") (.litUint 8))
+                        (.member (.var "tid") "x")))
+            (.call "dot" [ .call "float3" [ .litFloat 0.299, .litFloat 0.587, .litFloat 0.114 ]
+                          , .call "float3" [ .member (.var "c") "x", .member (.var "c") "y", .member (.var "c") "z" ] ])
+        , .ret none
+        ] } ] }
+
+def methodCallShaderExpected : String :=
+"[[vk::binding(0, 0)]]\nTexture2D<float4> tex;\n[[vk::binding(1, 0)]]\nRWStructuredBuffer<float> out;\n\n[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid main(uint3 tid : SV_DispatchThreadID) {\n  float4 c = tex.Load(int3(tid.x, tid.y, 0u));\n  out[((tid.y * 8u) + tid.x)] = dot(float3(0.299000, 0.587000, 0.114000), float3(c.x, c.y, c.z));\n  return;\n}"
+
+example :
+    LeanSlang.emit methodCallShader = methodCallShaderExpected := by
+  native_decide
+
 def writeOneShaderExpected : String :=
 "[[vk::binding(0, 0)]]
 RWStructuredBuffer<float> buf;

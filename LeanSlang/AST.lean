@@ -33,6 +33,10 @@ inductive SlangExpr
   | bin      (op : String) (lhs rhs : SlangExpr)
   | un       (op : String) (e : SlangExpr)
   | call (fn : String) (args : List SlangExpr)
+  /-- `recv.name(args)` — a method call on a receiver, e.g.
+      `tex.Load(int3(tid.x, tid.y, 0))`. Slang texture intrinsics
+      are methods, not free functions. -/
+  | method (recv : SlangExpr) (name : String) (args : List SlangExpr)
    /-- `(cond ? t : f)` — ternary select. Emits with explicit parens
     so it can nest inside larger expressions without ambiguity. -/
    | ternary (cond t f : SlangExpr)
