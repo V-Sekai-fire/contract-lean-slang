@@ -5,6 +5,8 @@ import LeanSlang.Compile
 import LeanSlang.SIMT
 import LeanSlang.Semantics
 import LeanSlang.Test
+import LeanSlang.TestFp
+import LeanSlang.TestExact
 
 /-!
 # `LeanSlang` — Lean 4 → Slang shader codegen
